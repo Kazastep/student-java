@@ -3,7 +3,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collector;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import edu.course.lab05.DataSample;
@@ -42,5 +42,15 @@ public class DataAnalytics {
                       .sorted(Comparator.comparingInt((DataSample sample) -> sample.getFeatureCount())
                                         .thenComparing(sample -> sample.getId()))
                       .toList();
+    }
+
+    public List<String> topN(List<DataSample> samples, int top){
+        Map<String, Long> counts = countBySource(samples);
+        return counts.entrySet().stream()
+                                .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
+                                .limit(top)
+                                .map(count -> count.getKey())
+                                .toList();
+     
     }
 }
