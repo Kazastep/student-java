@@ -11,6 +11,7 @@ public class ProcessorScanner {
         return Arrays.stream(methods)
               .filter(method -> method.isAnnotationPresent(DataProcessor.class))
               .map(method -> method.getName())
+              .sorted()
               .toList();
     }
 }

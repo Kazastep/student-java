@@ -1,9 +1,9 @@
 package edu.course.lab07;
 
+import org.junit.jupiter.api.Test;
+
 import edu.course.lab05.DataSample;
 import edu.course.lab05.SampleStatus;
-
-import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +20,7 @@ class DataAnalyticsTest {
             "S1", " cat ", "camera", 5, SampleStatus.READY);
 
     private final DataSample s2 = new DataSample(
-            "S2", "Dog", "file", 3, SampleStatus.NEW);
+            "S2", "dog", "file", 3, SampleStatus.NEW);
 
     private final DataSample s3 = new DataSample(
             "S3", "bird", "camera", 5, SampleStatus.READY);
@@ -28,17 +28,22 @@ class DataAnalyticsTest {
     private final DataSample s4 = new DataSample(
             "S4", "fish", "sensor", 12, SampleStatus.NEW);
 
-    private final List<DataSample> samples = new ArrayList<>(
-            List.of(s3, s2, s1, s4)
-    );
+    private final List<DataSample> samples =
+            List.of(s3, s2, s1, s4);
+
+
+    // filterByStatus
 
     @Test
-    void testFilterByStatus() {
+    void filterReadySamples() {
         assertEquals(
                 List.of(s3, s1),
                 analytics.filterByStatus(samples, SampleStatus.READY)
         );
+    }
 
+    @Test
+    void filterNewSamples() {
         assertEquals(
                 List.of(s2, s4),
                 analytics.filterByStatus(samples, SampleStatus.NEW)
@@ -46,16 +51,19 @@ class DataAnalyticsTest {
     }
 
     @Test
-    void testFilterWithoutMatches() {
+    void filterWithoutMatches() {
         assertTrue(
                 analytics.filterByStatus(
-                        List.of(s1), SampleStatus.NEW
+                        List.of(s1, s3), SampleStatus.NEW
                 ).isEmpty()
         );
     }
 
+
+    // normalizedLabels
+
     @Test
-    void testNormalizedLabels() {
+    void normalizeAndSortLabels() {
         assertEquals(
                 List.of("BIRD", "CAT", "DOG", "FISH"),
                 analytics.normalizedLabels(samples)
@@ -63,102 +71,229 @@ class DataAnalyticsTest {
     }
 
     @Test
-    void testCountBySource() {
-        Map<String, Long> expected = Map.of(
-                "camera", 2L,
-                "file", 1L,
-                "sensor", 1L
-        );
-
-        assertEquals(expected, analytics.countBySource(samples));
-    }
-
-    @Test
-    void testMaxByFeatureCount() {
-        Optional<DataSample> result =
-                analytics.maxByFeatureCount(samples);
-
-        assertTrue(result.isPresent());
-        assertSame(s4, result.orElseThrow());
-    }
-
-    @Test
-    void testMaxWithoutElements() {
-        assertTrue(
-                analytics.maxByFeatureCount(List.of()).isEmpty()
+    void normalizedLabelsPreserveDuplicates() {
+        assertEquals(
+                List.of("CAT", "CAT"),
+                analytics.normalizedLabels(List.of(s1, s1))
         );
     }
 
+
+    // countBySource
+
     @Test
-    void testSortedSamples() {
+    void countSamplesBySource() {
+        assertEquals(
+                Map.of(
+                        "camera", 2L,
+                        "file", 1L,
+                        "sensor", 1L
+                ),
+                analytics.countBySource(samples)
+        );
+    }
+
+
+    // maxByFeatureCount
+
+    @Test
+    void findMaxByFeatureCount() {
+        assertEquals(
+                Optional.of(s4),
+                analytics.maxByFeatureCount(samples)
+        );
+    }
+
+    @Test
+    void maxFromEmptyList() {
+        assertEquals(
+                Optional.empty(),
+                analytics.maxByFeatureCount(List.of())
+        );
+    }
+
+    @Test
+    void maxFromSingleElement() {
+        assertEquals(
+                Optional.of(s1),
+                analytics.maxByFeatureCount(List.of(s1))
+        );
+    }
+
+
+    // sortedSamples
+
+    @Test
+    void sortByFeatureCountAndId() {
         assertEquals(
                 List.of(s2, s1, s3, s4),
                 analytics.sortedSamples(samples)
         );
     }
 
+
+    // topN
+
     @Test
-    void testEmptyList() {
-        List<DataSample> empty = List.of();
+    void findMostPopularSource() {
+        assertEquals(
+                List.of("camera"),
+                analytics.topN(samples, 1)
+        );
+    }
+
+    @Test
+    void topNWithEqualCounts() {
+        assertEquals(
+                List.of("camera", "file", "sensor"),
+                analytics.topN(samples, 3)
+        );
+    }
+
+    @Test
+    void topNWithZeroLimit() {
+        assertTrue(
+                analytics.topN(samples, 0).isEmpty()
+        );
+    }
+
+    @Test
+    void topNWithNegativeLimit() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> analytics.topN(samples, -1)
+        );
+    }
+
+    @Test
+    void topNWithLargeLimit() {
+        assertEquals(
+                List.of("camera", "file", "sensor"),
+                analytics.topN(samples, 100)
+        );
+    }
+
+
+    // flatMapFromLists
+
+    @Test
+    void flattenNestedLists() {
+        List<List<DataSample>> nested = List.of(
+                List.of(s1, s2),
+                List.of(s3, s4)
+        );
+
+        assertEquals(
+                List.of(s1, s2, s3, s4),
+                analytics.flatMapFromLists(nested)
+        );
+    }
+
+    @Test
+    void flattenWithEmptyInnerList() {
+        List<List<DataSample>> nested = List.of(
+                List.of(s1),
+                List.of(),
+                List.of(s2)
+        );
+
+        assertEquals(
+                List.of(s1, s2),
+                analytics.flatMapFromLists(nested)
+        );
+    }
+
+    @Test
+    void flattenPreservesDuplicates() {
+        List<List<DataSample>> nested = List.of(
+                List.of(s1, s2),
+                List.of(s1)
+        );
+
+        assertEquals(
+                List.of(s1, s2, s1),
+                analytics.flatMapFromLists(nested)
+        );
+    }
+
+    @Test
+    void flattenDoesNotModifyOriginalLists() {
+        List<DataSample> first =
+                new ArrayList<>(List.of(s1, s2));
+
+        List<DataSample> second =
+                new ArrayList<>(List.of(s3, s4));
+
+        List<List<DataSample>> nested =
+                new ArrayList<>(List.of(first, second));
+
+        analytics.flatMapFromLists(nested);
+
+        assertEquals(List.of(first, second), nested);
+        assertEquals(List.of(s1, s2), first);
+        assertEquals(List.of(s3, s4), second);
+    }
+
+
+    // Empty lists
+
+    @Test
+    void methodsHandleEmptyLists() {
+        assertTrue(
+                analytics.filterByStatus(
+                        List.of(), SampleStatus.READY
+                ).isEmpty()
+        );
 
         assertTrue(
-                analytics.filterByStatus(empty, SampleStatus.READY)
-                         .isEmpty()
+                analytics.normalizedLabels(List.of()).isEmpty()
         );
 
-        assertTrue(analytics.normalizedLabels(empty).isEmpty());
+        assertTrue(
+                analytics.countBySource(List.of()).isEmpty()
+        );
 
-        assertTrue(analytics.countBySource(empty).isEmpty());
+        assertTrue(
+                analytics.maxByFeatureCount(List.of()).isEmpty()
+        );
 
-        assertTrue(analytics.maxByFeatureCount(empty).isEmpty());
+        assertTrue(
+                analytics.sortedSamples(List.of()).isEmpty()
+        );
 
-        assertTrue(analytics.sortedSamples(empty).isEmpty());
+        assertTrue(
+                analytics.topN(List.of(), 3).isEmpty()
+        );
+
+        assertTrue(
+                analytics.flatMapFromLists(List.of()).isEmpty()
+        );
     }
 
-    @Test
-    void testSingleElement() {
-        List<DataSample> single = List.of(s1);
 
-        assertEquals(
-                single,
-                analytics.filterByStatus(single, SampleStatus.READY)
-        );
-
-        assertEquals(
-                List.of("CAT"),
-                analytics.normalizedLabels(single)
-        );
-
-        assertEquals(
-                Map.of("camera", 1L),
-                analytics.countBySource(single)
-        );
-
-        assertEquals(
-                Optional.of(s1),
-                analytics.maxByFeatureCount(single)
-        );
-
-        assertEquals(single, analytics.sortedSamples(single));
-    }
+    // Original list immutability
 
     @Test
-    void testInputListUnchanged() {
-        List<DataSample> copy = new ArrayList<>(samples);
+    void methodsDoNotModifyOriginalList() {
+        List<DataSample> original = new ArrayList<>(samples);
+        List<DataSample> copy = new ArrayList<>(original);
 
-        analytics.filterByStatus(samples, SampleStatus.READY);
-        assertEquals(copy, samples);
+        analytics.filterByStatus(original, SampleStatus.READY);
+        assertEquals(copy, original);
 
-        analytics.normalizedLabels(samples);
-        assertEquals(copy, samples);
+        analytics.normalizedLabels(original);
+        assertEquals(copy, original);
 
-        analytics.countBySource(samples);
-        assertEquals(copy, samples);
+        analytics.countBySource(original);
+        assertEquals(copy, original);
 
-        analytics.maxByFeatureCount(samples);
-        assertEquals(copy, samples);
+        analytics.maxByFeatureCount(original);
+        assertEquals(copy, original);
 
-        analytics.sortedSamples(samples);
-        assertEquals(copy, samples);
+        analytics.sortedSamples(original);
+        assertEquals(copy, original);
+
+        analytics.topN(original, 2);
+        assertEquals(copy, original);
     }
 }
