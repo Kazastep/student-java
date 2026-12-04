@@ -51,6 +51,11 @@ public class DataAnalytics {
                                 .limit(top)
                                 .map(count -> count.getKey())
                                 .toList();
-     
+    }
+
+    public List<DataSample> flatMapFromLists(List<List<DataSample>>listSamples){
+        return listSamples.stream()
+                          .flatMap(list -> list.stream())
+                          .toList();
     }
 }
