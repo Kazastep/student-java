@@ -3,7 +3,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import edu.course.lab05.DataSample;
@@ -11,6 +10,7 @@ import edu.course.lab05.SampleStatus;
 
 public class DataAnalytics {
 
+    @DataProcessor 
     public List<DataSample> filterByStatus(List <DataSample> samples, SampleStatus status){
         return samples.stream()
                       .filter(sample -> sample.getStatus() == status)
@@ -23,7 +23,8 @@ public class DataAnalytics {
                       .sorted()
                       .toList();
     }
-
+    
+    @DataProcessor 
     public Map<String, Long> countBySource(List<DataSample> samples){
         return samples.stream()
                       .collect(Collectors.groupingBy(
