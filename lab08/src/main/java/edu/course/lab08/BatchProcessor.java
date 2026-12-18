@@ -42,8 +42,8 @@ public final class BatchProcessor<T, R> {
                 List<TaskResult<R>> results = new ArrayList<>();
 
                 for (T input: inputs){
-                    Callable<R> value = () -> function.apply(input);
-                    futures.add(executor.submit(value));
+                    Callable<R> task = () -> function.apply(input);
+                    futures.add(executor.submit(task));
                 }
 
                 int index = 0;
